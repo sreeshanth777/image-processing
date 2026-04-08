@@ -1,0 +1,16 @@
+.DS_Store
+.idea/*
+experiments/
+logs/
+*results*
+*__pycache__*
+*.sh
+datasets/
+basicsr.egg-info/
+.eggs/
+*.pth
+*.pyc
+*.pyd
+dist/
+build/
+*.egg-info/

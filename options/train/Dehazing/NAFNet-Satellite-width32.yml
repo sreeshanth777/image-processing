@@ -1,0 +1,100 @@
+# NAFNet training config for satellite image haze removal
+# Uses flat/uniform haze model typical of satellite imagery.
+
+name: NAFNet-Satellite-Dehazing-width32
+model_type: ImageRestorationModel
+scale: 1
+num_gpu: 0
+manual_seed: 42
+
+datasets:
+  train:
+    name: Satellite_train
+    type: DehazingDataset
+    dataroot_gt: ./datasets/dehazing/train/clean
+
+    beta_range: [0.3, 1.5]   # satellite haze is usually thinner
+    A_range:    [0.75, 0.98]
+    satellite:  true          # flat haze layer
+
+    gt_size: 256
+    use_flip: true
+    use_rot:  true
+
+    use_shuffle: true
+    num_worker_per_gpu: 0
+    batch_size_per_gpu: 2
+    dataset_enlarge_ratio: 10
+    prefetch_mode: ~
+
+  val:
+    name: Satellite_val
+    type: DehazingDataset
+    dataroot_gt: ./datasets/dehazing/val/clean
+    beta_range: [0.8, 1.2]
+    A_range:    [0.8, 0.9]
+    satellite:  true
+    gt_size: 256
+    use_flip: false
+    use_rot:  false
+    io_backend:
+      type: disk
+
+network_g:
+  type: NAFNet
+  width: 32
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+
+path:
+  pretrain_network_g: ~
+  strict_load_g: true
+  resume_state: ~
+
+train:
+  optim_g:
+    type: AdamW
+    lr: !!float 1e-3
+    weight_decay: !!float 1e-4
+    betas: [0.9, 0.9]
+
+  scheduler:
+    type: TrueCosineAnnealingLR
+    T_max: 100000
+    eta_min: !!float 1e-6
+
+  total_iter: 100000
+  warmup_iter: 2000
+
+  pixel_opt:
+    type: PSNRLoss
+    loss_weight: 1
+    reduction: mean
+
+val:
+  val_freq: !!float 1e4
+  save_img: false
+  use_image: true
+
+  metrics:
+    psnr:
+      type: calculate_psnr
+      crop_border: 0
+      test_y_channel: false
+    ssim:
+      type: calculate_ssim
+      crop_border: 0
+      test_y_channel: false
+
+logger:
+  print_freq: 100
+  save_checkpoint_freq: !!float 1e4
+  use_tb_logger: false
+  wandb:
+    project: ~
+    resume_id: ~
+
+dist_params:
+  backend: nccl
+  port: 29500

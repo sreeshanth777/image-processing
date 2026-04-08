@@ -1,0 +1,29 @@
+# Test config for dehazing model
+# python basicsr/demo.py -opt options/test/Dehazing/NAFNet-width32.yml \
+#   --input_path ./demo/hazy.jpg --output_path ./demo/dehazed.jpg
+
+name: NAFNet-Dehazing-width32-test
+model_type: ImageRestorationModel
+scale: 1
+num_gpu: 0
+manual_seed: 42
+
+network_g:
+  type: NAFNet
+  width: 32
+  enc_blk_nums: [2, 2, 4, 8]
+  middle_blk_num: 12
+  dec_blk_nums: [2, 2, 2, 2]
+
+path:
+  pretrain_network_g: experiments/pretrained_models/NAFNet-Dehazing-width32.pth
+  strict_load_g: true
+  resume_state: ~
+
+val:
+  save_img: true
+  grids: false
+
+dist_params:
+  backend: nccl
+  port: 29500
