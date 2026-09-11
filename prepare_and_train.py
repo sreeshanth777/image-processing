@@ -250,9 +250,9 @@ def main():
         out_model = "experiments/pretrained_models/NAFNet-Dehazing-width32.pth"
         exp_name  = "NAFNet-Satellite-Dehazing-width32"
     else:
-        yml = "options/train/Dehazing/NAFNet-CPU-width16.yml"
-        out_model = "experiments/pretrained_models/NAFNet-Dehazing-CPU.pth"
-        exp_name  = "NAFNet-Dehazing-CPU"
+        yml = "options/train/Dehazing/NAFNet-width32-improved.yml"
+        out_model = "experiments/pretrained_models/NAFNet-Dehazing-width32.pth"
+        exp_name  = "NAFNet-Dehazing-width32-improved"
 
     if args.iters != 100000:
         yml = patch_yml_iters(yml, args.iters)
@@ -262,7 +262,7 @@ def main():
         print("[OK] Quick mode: total_iter -> 2000")
 
     # ── 3. launch training ────────────────────────────────────────────────────
-    cmd = [sys.executable, "basicsr/train.py", "-opt", yml]
+    cmd = [sys.executable, "-m", "basicsr.train", "-opt", yml]
     print("\n" + "="*70)
     print("Starting training ...")
     print("="*70)

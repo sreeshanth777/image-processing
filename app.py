@@ -672,4 +672,4 @@ python app.py
         else:
             gr.Markdown("_Architecture diagram not found. Run `python generate_architecture.py` to create it._")
 if __name__ == "__main__":
-    demo.launch(theme=theme)
+    demo.launch(theme=theme, share=True)

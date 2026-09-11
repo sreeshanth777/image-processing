@@ -30,6 +30,7 @@ def get_time_str():
 
 def mkdir_and_rename(path):
     """mkdirs. If path exists, rename it with timestamp and create a new one.
+    Falls back to removal on Windows where rename of open dirs can fail.
 
     Args:
         path (str): Folder path.
@@ -37,7 +38,12 @@ def mkdir_and_rename(path):
     if osp.exists(path):
         new_name = path + '_archived_' + get_time_str()
         print(f'Path already exists. Rename it to {new_name}', flush=True)
-        os.rename(path, new_name)
+        try:
+            os.rename(path, new_name)
+        except OSError:
+            # Windows: rename fails if any handle is open — just remove it
+            import shutil
+            shutil.rmtree(path, ignore_errors=True)
     os.makedirs(path, exist_ok=True)
 
 

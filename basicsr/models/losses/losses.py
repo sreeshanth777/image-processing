@@ -114,3 +114,50 @@ class PSNRLoss(nn.Module):
 
         return self.loss_weight * self.scale * torch.log(((pred - target) ** 2).mean(dim=(1, 2, 3)) + 1e-8).mean()
 
+
+
+class FrequencyLoss(nn.Module):
+    """
+    FFT-based frequency loss.
+    Penalises differences in the frequency domain — helps recover fine
+    texture and edges that PSNRLoss alone tends to smooth over.
+    """
+    def __init__(self, loss_weight=0.1, reduction='mean'):
+        super().__init__()
+        self.loss_weight = loss_weight
+
+    def forward(self, pred, target):
+        pred_fft   = torch.fft.rfft2(pred,   norm='ortho')
+        target_fft = torch.fft.rfft2(target, norm='ortho')
+        diff = torch.abs(pred_fft - target_fft)
+        return self.loss_weight * diff.mean()
+
+
+class EdgeLoss(nn.Module):
+    """
+    Sobel-based edge loss.
+    Encourages the model to preserve sharp edges — critical for dehazing
+    where haze blurs structural boundaries.
+    """
+    def __init__(self, loss_weight=0.05, reduction='mean'):
+        super().__init__()
+        self.loss_weight = loss_weight
+        # Sobel kernels
+        kx = torch.tensor([[-1, 0, 1], [-2, 0, 2], [-1, 0, 1]],
+                           dtype=torch.float32).reshape(1, 1, 3, 3)
+        ky = torch.tensor([[-1, -2, -1], [0, 0, 0], [1, 2, 1]],
+                           dtype=torch.float32).reshape(1, 1, 3, 3)
+        self.register_buffer('kx', kx)
+        self.register_buffer('ky', ky)
+
+    def _edges(self, x):
+        # x: B,C,H,W — apply per channel
+        B, C, H, W = x.shape
+        x_flat = x.reshape(B * C, 1, H, W)
+        ex = F.conv2d(x_flat, self.kx, padding=1)
+        ey = F.conv2d(x_flat, self.ky, padding=1)
+        mag = torch.sqrt(ex ** 2 + ey ** 2 + 1e-8)
+        return mag.reshape(B, C, H, W)
+
+    def forward(self, pred, target):
+        return self.loss_weight * F.l1_loss(self._edges(pred), self._edges(target))

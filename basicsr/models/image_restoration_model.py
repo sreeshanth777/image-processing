@@ -62,6 +62,22 @@ class ImageRestorationModel(BaseModel):
         else:
             self.cri_perceptual = None
 
+        # frequency loss (FFT-based)
+        if train_opt.get('freq_opt'):
+            freq_type = train_opt['freq_opt'].pop('type')
+            self.cri_freq = getattr(loss_module, freq_type)(
+                **train_opt['freq_opt']).to(self.device)
+        else:
+            self.cri_freq = None
+
+        # edge loss (Sobel-based)
+        if train_opt.get('edge_opt'):
+            edge_type = train_opt['edge_opt'].pop('type')
+            self.cri_edge = getattr(loss_module, edge_type)(
+                **train_opt['edge_opt']).to(self.device)
+        else:
+            self.cri_edge = None
+
         if self.cri_pix is None and self.cri_perceptual is None:
             raise ValueError('Both pixel and perceptual losses are None.')
 
@@ -213,7 +229,6 @@ class ImageRestorationModel(BaseModel):
         # perceptual loss
         if self.cri_perceptual:
             l_percep, l_style = self.cri_perceptual(self.output, self.gt)
-        #
             if l_percep is not None:
                 l_total += l_percep
                 loss_dict['l_percep'] = l_percep
@@ -221,6 +236,17 @@ class ImageRestorationModel(BaseModel):
                 l_total += l_style
                 loss_dict['l_style'] = l_style
 
+        # frequency loss
+        if self.cri_freq:
+            l_freq = self.cri_freq(self.output, self.gt)
+            l_total += l_freq
+            loss_dict['l_freq'] = l_freq
+
+        # edge loss
+        if self.cri_edge:
+            l_edge = self.cri_edge(self.output, self.gt)
+            l_total += l_edge
+            loss_dict['l_edge'] = l_edge
 
         l_total = l_total + 0. * sum(p.sum() for p in self.net_g.parameters())
 
